@@ -2,7 +2,7 @@
 
 A simple multi-client chat server and CLI client built with Rust and Tokio, written as a hands-on exercise in async programming.
 
-The code is written by hand (only README.md is generated)
+The code is written by hand (only README.md is partially generated)
 
 ## Features
 
@@ -45,6 +45,8 @@ Open multiple client terminals to chat between them.
 ## Configuration
 
 `MAX_CONNECTIONS` in `src/lib.rs` controls how many clients can connect simultaneously (default: 4).
+
+`SERVER_ADDRESS` in `src/lib.rs` is the server address (default: "127.0.0.1:8080")
 
 ## Running Tests
 

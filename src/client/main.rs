@@ -3,7 +3,9 @@ use tokio::net::TcpStream;
 
 #[tokio::main]
 async fn main() {
-    let socket = TcpStream::connect("127.0.0.1:8080").await.unwrap();
+    let socket = TcpStream::connect(cli_chat_over_tcp::SERVER_ADDRESS)
+        .await
+        .unwrap();
     println!("Connected to the server!");
     let (reader, mut writer) = socket.into_split();
     let mut reader_lines = BufReader::new(reader).lines();
