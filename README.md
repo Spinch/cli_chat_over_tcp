@@ -11,6 +11,7 @@ The code is written by hand (only README.md is partially generated)
 - Bounded connections — server limits the number of simultaneous clients
 - Line-based protocol — messages are newline-delimited UTF-8 strings
 - Graceful disconnect — remaining clients continue working when one disconnects
+- Username - on connection start each user can enter username or use random one
 
 ## Project Structure
 
