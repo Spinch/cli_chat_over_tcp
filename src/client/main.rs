@@ -5,6 +5,7 @@ use tokio::net::TcpStream;
 #[tokio::main]
 async fn main() {
     loop {
+        let mut delay = 1;
         let socket = loop {
             println!(
                 "Establishing connection to server {}",
@@ -14,12 +15,12 @@ async fn main() {
             match socket {
                 Ok(socket) => break socket,
                 Err(e) => {
-                    let delay = 5;
                     println!(
                         "Failed to connect: {}. Will try again in {delay} seconds",
                         e
                     );
                     tokio::time::sleep(Duration::from_secs(delay)).await;
+                    delay = (delay*2).min(30);
                 }
             }
         };
@@ -50,11 +51,14 @@ async fn main() {
                     match line {
                         Ok(Some(line)) => {
                             let line = cli_chat_over_tcp::common::format_message(&line, None);
-                            writer.write_all(line.as_bytes()).await.unwrap();
+                            if writer.write_all(line.as_bytes()).await.is_err() {
+                                println!("Failed to write to server");
+                                break;
+                            }
                         }
                         Ok(None) => {
                             println!("CLI closed");
-                            break;
+                            return;
                         }
                         Err(e) => {
                             println!("CLI error: {}", e);
