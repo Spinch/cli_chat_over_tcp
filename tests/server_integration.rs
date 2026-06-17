@@ -53,8 +53,9 @@ impl TestServer {
     }
 
     async fn connect_n_clients(&self, n: usize) -> TestClients {
-
-        let mut clients = TestClients { clients: Vec::with_capacity(n) };
+        let mut clients = TestClients {
+            clients: Vec::with_capacity(n),
+        };
         for i in 0..n {
             let username = format!("client{i}");
             let client = self.connect_as(username.as_str()).await;
@@ -87,7 +88,6 @@ impl TestClients {
             {}
         }
     }
-
 }
 
 #[tokio::test]
@@ -107,7 +107,14 @@ async fn test_message_broadcast() {
             .await
             .expect("timeout")
             .unwrap();
-        assert_eq!(&buf[..n], b"[client0]: hello\n");
+        let real = String::from_utf8_lossy(&buf[..n]).to_string();
+        let re = regex::Regex::new(r"^\[\d\d:\d\d:\d\d]\[client0]: hello\n$").unwrap();
+        assert!(
+            re.is_match(&real),
+            "expected regex {}, got {}",
+            re.as_str(),
+            real
+        );
     }
 }
 
@@ -134,9 +141,6 @@ async fn test_self_echo_prevention() {
 
 #[tokio::test]
 async fn test_client_disconnects() {
-    let mut buf = vec![0u8; 32];
-    let wait_delay = Duration::from_millis(500);
-
     // 0. Init
     let server = TestServer::new().await;
     let mut clients = server.connect_n_clients(3).await;
@@ -144,7 +148,12 @@ async fn test_client_disconnects() {
     // 1. close the last client
     clients.clients.pop();
     tokio::time::sleep(Duration::from_millis(50)).await;
-    let n = tokio::time::timeout(wait_delay, clients.clients[1].read(&mut buf)).await.expect("timeout").unwrap();
+    let mut buf = vec![0u8; 32];
+    let wait_delay = Duration::from_millis(500);
+    let n = tokio::time::timeout(wait_delay, clients.clients[1].read(&mut buf))
+        .await
+        .expect("timeout")
+        .unwrap();
     assert_eq!(&buf[..n], b"User client2 left\n");
     clients.flush_all().await;
 
@@ -156,7 +165,14 @@ async fn test_client_disconnects() {
         .await
         .expect("timeout")
         .unwrap();
-    assert_eq!(&buf[..n], b"[client0]: hello\n");
+    let real = String::from_utf8_lossy(&buf[..n]).to_string();
+    let re = regex::Regex::new(r"^\[\d\d:\d\d:\d\d]\[client0]: hello\n$").unwrap();
+    assert!(
+        re.is_match(&real),
+        "expected regex {}, got {}",
+        re.as_str(),
+        real
+    );
 }
 
 #[tokio::test]
@@ -188,14 +204,20 @@ async fn test_show_and_change_name() {
     let server = TestServer::new().await;
     let mut clients = server.connect_n_clients(2).await;
 
-    let ans = server.send_and_receive(&mut clients.clients[0], "/show-name\n").await;
+    let ans = server
+        .send_and_receive(&mut clients.clients[0], "/show-name\n")
+        .await;
     assert_eq!("Your current name is client0\n", ans);
 
     clients.flush_all().await;
     // step 1: send /change-name, server responds with username prompt
-    let _ = server.send_and_receive(&mut clients.clients[0], "/change-name\n").await;
+    let _ = server
+        .send_and_receive(&mut clients.clients[0], "/change-name\n")
+        .await;
     // step 2: send new username, server confirms
-    let ans = server.send_and_receive(&mut clients.clients[0], "Demogorgon\n").await;
+    let ans = server
+        .send_and_receive(&mut clients.clients[0], "Demogorgon\n")
+        .await;
     assert!(ans.contains("Demogorgon"));
     let mut buf = vec![0u8; 1024];
     let wait_delay = Duration::from_millis(500);
@@ -203,7 +225,10 @@ async fn test_show_and_change_name() {
         .await
         .expect("timeout")
         .unwrap();
-    assert_eq!(&buf[..n], b"User \"client0\" changed name to \"Demogorgon\"\n");
+    assert_eq!(
+        &buf[..n],
+        b"User \"client0\" changed name to \"Demogorgon\"\n"
+    );
 }
 
 #[tokio::test]
@@ -212,8 +237,12 @@ async fn test_list_name() {
     let mut clients = server.connect_n_clients(4).await;
     clients.flush_all().await;
 
-    let ans = server.send_and_receive(&mut clients.clients[0], "/list\n").await;
-    let name_list = ans.strip_prefix("All users: ").expect("Responce to user list request doesn't start with 'All users: '");
+    let ans = server
+        .send_and_receive(&mut clients.clients[0], "/list\n")
+        .await;
+    let name_list = ans
+        .strip_prefix("All users: ")
+        .expect("Responce to user list request doesn't start with 'All users: '");
     let name_set = name_list.trim().split(", ").collect::<HashSet<_>>();
     let expected_name_set = HashSet::from(["client0", "client1", "client2", "client3"]);
     assert_eq!(name_set, expected_name_set);
@@ -254,6 +283,8 @@ async fn test_unknown_command() {
     let server = TestServer::new().await;
     let mut client = server.connect_n_clients(2).await.clients.pop().unwrap();
 
-    let ans = server.send_and_receive(&mut client, "/wrong_command\n").await;
+    let ans = server
+        .send_and_receive(&mut client, "/wrong_command\n")
+        .await;
     assert!(ans.contains("wrong_command"));
 }

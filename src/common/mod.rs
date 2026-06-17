@@ -13,11 +13,23 @@ pub enum ChatInput {
     Message(String),
 }
 
-pub fn format_message(message: &str, username: Option<&str>) -> String {
-    match username {
-        Some(username) => format!("[{username}]: {message}\n"),
-        None => format!("{message}\n"),
-    }
+pub fn format_message(message: &str, username: Option<&str>, with_timestamp: bool) -> String {
+    let timestamp = match with_timestamp {
+        true => format!("[{}]", chrono::Local::now().format("%H:%M:%S")),
+        false => String::new(),
+    };
+
+    let username_string = match username {
+        Some(username) => format!("[{}]", username),
+        None => String::new(),
+    };
+
+    let separator = match username.is_some() || with_timestamp {
+        true => ": ",
+        false => "",
+    };
+
+    format!("{timestamp}{username_string}{separator}{message}\n")
 }
 
 pub fn parse_input(message: &str) -> ChatInput {
@@ -45,12 +57,30 @@ mod tests {
     #[test]
     fn test_format_message() {
         assert_eq!(
-            format_message("hello world", Some("user")),
+            format_message("hello world", Some("user"), false),
             "[user]: hello world\n"
         );
-        assert_eq!(format_message("hello world", None), "hello world\n");
-        assert_eq!(format_message("", Some("")), "[]: \n");
-        assert_eq!(format_message("", None), "\n");
+        assert_eq!(format_message("hello world", None, false), "hello world\n");
+        assert_eq!(format_message("", Some(""), false), "[]: \n");
+        assert_eq!(format_message("", None, false), "\n");
+
+        let real = format_message("hello world", None, true);
+        let re = regex::Regex::new(r"^\[\d\d:\d\d:\d\d]: hello world\n$").unwrap();
+        assert!(
+            re.is_match(&real),
+            "expected regex {}, got {}",
+            re.as_str(),
+            real
+        );
+
+        let real = format_message("hello world", Some("user"), true);
+        let re = regex::Regex::new(r"^\[\d\d:\d\d:\d\d]\[user]: hello world\n$").unwrap();
+        assert!(
+            re.is_match(&real),
+            "expected regex {}, got {}",
+            re.as_str(),
+            real
+        );
     }
 
     #[test]

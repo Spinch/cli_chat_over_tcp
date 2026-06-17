@@ -1,7 +1,7 @@
+use cli_chat_over_tcp::common::{ChatInput, Command, format_message, parse_input};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
-use cli_chat_over_tcp::common::{format_message, parse_input, Command, ChatInput};
 
 #[tokio::main]
 async fn main() {
@@ -21,7 +21,7 @@ async fn main() {
                         e
                     );
                     tokio::time::sleep(Duration::from_secs(delay)).await;
-                    delay = (delay*2).min(30);
+                    delay = (delay * 2).min(30);
                 }
             }
         };
@@ -35,7 +35,7 @@ async fn main() {
                 line = reader_lines.next_line() => {
                     match line {
                         Ok(Some(line)) => {
-                            let line = format_message(&line, None);
+                            let line = format_message(&line, None, false);
                             stdout.write_all(line.as_bytes()).await.unwrap();
                             stdout.flush().await.unwrap();
                         }
@@ -55,7 +55,7 @@ async fn main() {
                                 println!("Quitting");
                                 return;
                             }
-                            let line = format_message(&line, None);
+                            let line = format_message(&line, None, false);
                             if writer.write_all(line.as_bytes()).await.is_err() {
                                 println!("Failed to write to server");
                                 break;
