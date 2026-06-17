@@ -12,6 +12,7 @@ The code is written by hand (only README.md is partially generated)
 - Line-based protocol — messages are newline-delimited UTF-8 strings
 - Graceful disconnect — remaining clients continue working when one disconnects
 - Username - on connection start each user can enter username or use random one
+- Command interface - server support some commands, for example name change and list users 
 
 ## Project Structure
 
@@ -42,6 +43,14 @@ cargo run --bin client
 ```
 
 Open multiple client terminals to chat between them.
+
+## Commands
+
+- `/quit` - quit
+- `/help` - show help message
+- `/show-name` - show current username
+- `/change-name` - change current username
+- `/list` - show all connected users
 
 ## Configuration
 

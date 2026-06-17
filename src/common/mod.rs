@@ -1,7 +1,40 @@
+#[derive(Debug, PartialEq)]
+pub enum Command {
+    Quit,
+    Help,
+    ShowName,
+    ChangeName(String),
+    ListUsers,
+    Unknown(String),
+}
+#[derive(Debug, PartialEq)]
+pub enum ChatInput {
+    Command(Command),
+    Message(String),
+}
+
 pub fn format_message(message: &str, username: Option<&str>) -> String {
     match username {
         Some(username) => format!("[{username}]: {message}\n"),
         None => format!("{message}\n"),
+    }
+}
+
+pub fn parse_input(message: &str) -> ChatInput {
+    if !message.is_empty() && message.starts_with('/') {
+        let parts = message[1..].splitn(2, ' ').collect::<Vec<_>>();
+        match parts[0] {
+            "quit" => ChatInput::Command(Command::Quit),
+            "help" => ChatInput::Command(Command::Help),
+            "show-name" => ChatInput::Command(Command::ShowName),
+            "change-name" => ChatInput::Command(Command::ChangeName(
+                parts.get(1).unwrap_or(&"").trim().to_string(),
+            )),
+            "list" => ChatInput::Command(Command::ListUsers),
+            unknown => ChatInput::Command(Command::Unknown(unknown.to_string())),
+        }
+    } else {
+        ChatInput::Message(message.to_string())
     }
 }
 
@@ -18,5 +51,50 @@ mod tests {
         assert_eq!(format_message("hello world", None), "hello world\n");
         assert_eq!(format_message("", Some("")), "[]: \n");
         assert_eq!(format_message("", None), "\n");
+    }
+
+    #[test]
+    fn test_parse_input() {
+        assert_eq!(parse_input("abc"), ChatInput::Message("abc".into()));
+        assert_eq!(parse_input(" abc "), ChatInput::Message(" abc ".into()));
+        assert_eq!(parse_input(""), ChatInput::Message("".into()));
+        assert_eq!(parse_input("   "), ChatInput::Message("   ".into()));
+        assert_eq!(parse_input("/quit"), ChatInput::Command(Command::Quit));
+        assert_eq!(parse_input("/quit 123"), ChatInput::Command(Command::Quit));
+        assert_eq!(parse_input("/help"), ChatInput::Command(Command::Help));
+        assert_eq!(parse_input("/help "), ChatInput::Command(Command::Help));
+        assert_eq!(
+            parse_input("/show-name"),
+            ChatInput::Command(Command::ShowName)
+        );
+        assert_eq!(
+            parse_input("/change-name"),
+            ChatInput::Command(Command::ChangeName("".into()))
+        );
+        assert_eq!(
+            parse_input("/change-name "),
+            ChatInput::Command(Command::ChangeName("".into()))
+        );
+        assert_eq!(
+            parse_input("/change-name ab12 "),
+            ChatInput::Command(Command::ChangeName("ab12".into()))
+        );
+        assert_eq!(parse_input("/list"), ChatInput::Command(Command::ListUsers));
+        assert_eq!(
+            parse_input("/abc123"),
+            ChatInput::Command(Command::Unknown(String::from("abc123")))
+        );
+        assert_eq!(
+            parse_input("/abc123 456"),
+            ChatInput::Command(Command::Unknown(String::from("abc123")))
+        );
+        assert_eq!(
+            parse_input("/listing"),
+            ChatInput::Command(Command::Unknown("listing".into()))
+        );
+        assert_eq!(
+            parse_input("/quitter"),
+            ChatInput::Command(Command::Unknown("quitter".into()))
+        );
     }
 }
